@@ -1,0 +1,743 @@
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font-sans)}
+#app{padding:1rem 0}
+.header{margin-bottom:1.5rem}
+.header h2{font-size:20px;font-weight:500;color:var(--color-text-primary)}
+.header p{font-size:14px;color:var(--color-text-secondary);margin-top:4px}
+.controls{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:1rem;align-items:center}
+.controls select,.controls button{font-size:14px}
+.controls button{padding:6px 14px;cursor:pointer}
+.score-bar{display:flex;gap:12px;margin-bottom:1rem;flex-wrap:wrap}
+.metric{background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:10px 16px;min-width:80px;text-align:center}
+.metric-label{font-size:12px;color:var(--color-text-secondary)}
+.metric-value{font-size:22px;font-weight:500;color:var(--color-text-primary)}
+.progress-wrap{margin-bottom:1.5rem}
+.progress-track{height:6px;background:var(--color-background-secondary);border-radius:3px;overflow:hidden;margin-top:6px}
+.progress-fill{height:100%;background:#378ADD;border-radius:3px;transition:width 0.3s}
+.progress-text{font-size:13px;color:var(--color-text-secondary);margin-top:4px}
+.question-card{background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);padding:1.25rem;margin-bottom:1rem}
+.unit-badge{display:inline-block;font-size:11px;padding:3px 10px;border-radius:var(--border-radius-md);background:var(--color-background-info);color:var(--color-text-info);margin-bottom:10px;font-weight:500}
+.q-text{font-size:15px;font-weight:500;color:var(--color-text-primary);line-height:1.6;margin-bottom:1rem}
+.options{display:flex;flex-direction:column;gap:8px}
+.opt-btn{display:flex;align-items:flex-start;gap:10px;padding:10px 14px;border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);background:var(--color-background-primary);cursor:pointer;text-align:left;font-size:14px;color:var(--color-text-primary);transition:background 0.15s,border-color 0.15s;line-height:1.5;width:100%}
+.opt-btn:hover:not(:disabled){background:var(--color-background-secondary);border-color:var(--color-border-secondary)}
+.opt-btn .opt-letter{min-width:22px;height:22px;border-radius:50%;border:1px solid var(--color-border-secondary);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:500;flex-shrink:0;margin-top:1px}
+.opt-btn.correct{background:#EAF3DE;border-color:#639922}
+.opt-btn.correct .opt-letter{background:#639922;color:#fff;border-color:#639922}
+.opt-btn.wrong{background:#FCEBEB;border-color:#E24B4A}
+.opt-btn.wrong .opt-letter{background:#E24B4A;color:#fff;border-color:#E24B4A}
+.opt-btn.reveal-correct{background:#EAF3DE;border-color:#639922}
+.opt-btn.reveal-correct .opt-letter{background:#639922;color:#fff;border-color:#639922}
+.opt-btn:disabled{cursor:default}
+.feedback{margin-top:12px;padding:10px 14px;border-radius:var(--border-radius-md);font-size:14px;display:none}
+.feedback.correct{background:#EAF3DE;color:#3B6D11;display:block}
+.feedback.wrong{background:#FCEBEB;color:#A32D2D;display:block}
+.nav-row{display:flex;gap:8px;margin-top:1rem;flex-wrap:wrap}
+.nav-row button{flex:1;min-width:100px;padding:8px 12px;cursor:pointer;font-size:14px}
+.result-screen{text-align:center;padding:2rem 1rem}
+.result-screen h2{font-size:24px;font-weight:500;margin-bottom:8px}
+.result-screen p{color:var(--color-text-secondary);margin-bottom:1.5rem}
+.big-score{font-size:56px;font-weight:500;color:#185FA5;line-height:1}
+.unit-breakdown{text-align:left;margin-top:1.5rem}
+.unit-row{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;border-radius:var(--border-radius-md);margin-bottom:6px;background:var(--color-background-secondary);font-size:14px}
+.unit-pct{font-weight:500}
+</style>
+
+<div id="app">
+  <div class="header">
+    <h2>Operations Research – MCQ Quiz</h2>
+    <p>500 questions across 5 units. Choose a unit or attempt all.</p>
+  </div>
+  <div class="controls">
+    <select id="unitSel">
+      <option value="all">All Units (500 Qs)</option>
+      <option value="0">Unit I – LPP (100 Qs)</option>
+      <option value="1">Unit II – Transportation & Duality (100 Qs)</option>
+      <option value="2">Unit III – Sequencing, CPM, PERT (100 Qs)</option>
+      <option value="3">Unit IV – Transportation & Assignment (100 Qs)</option>
+      <option value="4">Unit V – Game Theory & Replacement (100 Qs)</option>
+    </select>
+    <button id="startBtn">Start Quiz</button>
+    <button id="shuffleBtn">Shuffle ON</button>
+  </div>
+  <div id="quizArea" style="display:none">
+    <div class="score-bar">
+      <div class="metric"><div class="metric-label">Score</div><div class="metric-value" id="scoreVal">0</div></div>
+      <div class="metric"><div class="metric-label">Correct</div><div class="metric-value" id="corrVal" style="color:#639922">0</div></div>
+      <div class="metric"><div class="metric-label">Wrong</div><div class="metric-value" id="wrongVal" style="color:#E24B4A">0</div></div>
+      <div class="metric"><div class="metric-label">Left</div><div class="metric-value" id="leftVal">0</div></div>
+    </div>
+    <div class="progress-wrap">
+      <div class="progress-track"><div class="progress-fill" id="progFill" style="width:0%"></div></div>
+      <div class="progress-text" id="progText">Question 1 of 0</div>
+    </div>
+    <div id="qCard" class="question-card">
+      <div class="unit-badge" id="unitBadge"></div>
+      <div class="q-text" id="qText"></div>
+      <div class="options" id="optsDiv"></div>
+      <div class="feedback" id="feedback"></div>
+    </div>
+    <div class="nav-row">
+      <button id="prevBtn">← Previous</button>
+      <button id="nextBtn">Next →</button>
+      <button id="finishBtn" style="background:var(--color-background-info);color:var(--color-text-info)">Finish & See Score</button>
+    </div>
+  </div>
+  <div id="resultArea" style="display:none">
+    <div class="result-screen">
+      <p>Your final score</p>
+      <div class="big-score" id="bigScore">0%</div>
+      <p style="margin-top:8px" id="subScore"></p>
+      <div class="unit-breakdown" id="unitBreak"></div>
+      <div style="margin-top:1.5rem;display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+        <button id="retryBtn" style="padding:10px 20px;cursor:pointer;font-size:14px">Retry same set</button>
+        <button id="reviewBtn" style="padding:10px 20px;cursor:pointer;font-size:14px;background:var(--color-background-info);color:var(--color-text-info)">Review answers</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const UNITS=[
+{name:"Unit I – LPP",qs:[
+{q:"Linear Programming Problem (LPP) deals with:",o:["Non-linear relationships","Linear relationships","Random variables","Differential equations"],a:1},
+{q:"The main objective of LPP is to:",o:["Find all possible solutions","Optimize (maximize or minimize) a function","Eliminate constraints","Increase variables"],a:1},
+{q:"Which of the following represents a constraint in LPP?",o:["Z = 3x + 2y","x + y ≤ 10","Profit function","Objective function"],a:1},
+{q:"A feasible solution is one that:",o:["Satisfies only objective function","Violates constraints","Satisfies all constraints","Maximizes profit only"],a:2},
+{q:"The feasible region of an LPP is:",o:["Always circular","Always triangular","A convex region","A random shape"],a:2},
+{q:"The optimal solution in LPP lies at:",o:["Any point inside region","Corner points of feasible region","Outside feasible region","Middle of graph"],a:1},
+{q:"Which method is used to solve LPP graphically?",o:["Integration method","Plotting constraints on graph","Matrix inversion","Differentiation"],a:1},
+{q:"Graphical method is applicable when:",o:["Variables are more than 3","Variables are exactly 2","Variables are 5","No variables exist"],a:1},
+{q:"If the feasible region is unbounded, then the solution is:",o:["Always optimal","Always finite","May be infinite","Always zero"],a:2},
+{q:"The objective function in LPP is:",o:["A linear function","A quadratic function","A random function","A constant function"],a:0},
+{q:"A solution which satisfies all constraints including non-negativity is called:",o:["Optimal solution","Basic solution","Feasible solution","Infeasible solution"],a:2},
+{q:"If no feasible solution exists, the problem is called:",o:["Unbounded","Degenerate","Infeasible","Optimal"],a:2},
+{q:"A solution that maximizes or minimizes the objective function is called:",o:["Feasible solution","Optimal solution","Basic solution","Initial solution"],a:1},
+{q:"The inequality x ≥ 0, y ≥ 0 represents:",o:["Constraints","Objective function","Non-negativity restrictions","Feasible region"],a:2},
+{q:"In graphical method, each constraint represents:",o:["A point","A line","A curve","A circle"],a:1},
+{q:"The region satisfying all constraints is called:",o:["Optimal region","Feasible region","Unbounded region","Infeasible region"],a:1},
+{q:"A linear programming problem with more than two variables is solved by:",o:["Graphical method","Algebraic method","Simplex method","Elimination method"],a:2},
+{q:"Which of the following is NOT a characteristic of LPP?",o:["Linearity","Certainty","Non-negativity","Non-linearity"],a:3},
+{q:"If the objective function is parallel to a constraint boundary, then:",o:["No solution exists","Unique solution exists","Multiple optimal solutions exist","Infeasible solution"],a:2},
+{q:"Which of the following is a limitation of graphical method?",o:["Time-consuming","Cannot handle more than 2 variables","Not accurate","Cannot find optimal solution"],a:1},
+{q:"The graphical method involves plotting of:",o:["Objective function only","Constraints only","Both constraints and objective function","None"],a:2},
+{q:"The intersection point of two constraint lines is called:",o:["Feasible point","Corner point","Midpoint","Random point"],a:1},
+{q:"The feasible region in LPP is always:",o:["Concave","Convex","Circular","Irregular"],a:1},
+{q:"An unbounded solution means:",o:["No feasible region","Infinite feasible region","Unique solution","Zero solution"],a:1},
+{q:"The line representing the objective function is called:",o:["Constraint line","Iso-profit line","Feasible line","Boundary line"],a:1},
+{q:"If two constraints are parallel, then:",o:["They never intersect","They intersect at origin","They form circle","They are nonlinear"],a:0},
+{q:"If feasible region does not exist, then solution is:",o:["Optimal","Infeasible","Unbounded","Degenerate"],a:1},
+{q:"The feasible region is determined by:",o:["Objective function","Constraints","Variables","Constants"],a:1},
+{q:"In graphical method, optimal solution is found by:",o:["Trial and error","Checking corner points","Random selection","Elimination"],a:1},
+{q:"If the objective function increases indefinitely, the solution is:",o:["Optimal","Infeasible","Unbounded","Degenerate"],a:2},
+{q:"The solution space of an LPP is:",o:["Empty","Feasible region","Objective function","Random set"],a:1},
+{q:"A point that satisfies all constraints is called:",o:["Basic point","Feasible point","Optimal point","Corner point"],a:1},
+{q:"The optimal solution is always located at:",o:["Interior point","Corner point","Any random point","Outside region"],a:1},
+{q:"Graphical method is best suited for:",o:["1 variable","2 variables","3 variables","4 variables"],a:1},
+{q:"The constraints of an LPP are represented by:",o:["Lines","Curves","Circles","Parabolas"],a:0},
+{q:"The objective function line shifts to find:",o:["Feasible region","Optimal solution","Constraints","Variables"],a:1},
+{q:"If all corner points give same value, then:",o:["Unique solution","No solution","Multiple optimal solutions","Infeasible"],a:2},
+{q:"If feasible region is empty, then problem is:",o:["Unbounded","Infeasible","Optimal","Degenerate"],a:1},
+{q:"The feasible region is bounded when:",o:["It is closed","It is open","Infinite","Random"],a:0},
+{q:"A constraint divides plane into:",o:["Two half-planes","Three regions","Circle","Triangle"],a:0},
+{q:"Simplex method is used for:",o:["2-variable problems","Multi-variable problems","Only equations","Only inequalities"],a:1},
+{q:"The initial solution in simplex is:",o:["Optimal","Basic feasible solution","Infeasible","Random"],a:1},
+{q:"Simplex method is:",o:["Graphical","Iterative","Analytical","Numerical"],a:1},
+{q:"The simplex method moves from:",o:["Interior to boundary","Vertex to vertex","Random points","Curve to curve"],a:1},
+{q:"Pivot element is:",o:["Smallest element","Largest element","Key element","Random element"],a:2},
+{q:"Entering variable is selected by:",o:["Largest value","Smallest value","Most negative coefficient","Zero value"],a:2},
+{q:"Leaving variable is selected by:",o:["Maximum ratio","Minimum ratio","Random ratio","Zero ratio"],a:1},
+{q:"Optimal solution is reached when:",o:["All coefficients positive","No negative coefficient","All zero","Random"],a:1},
+{q:"Slack variables are used to:",o:["Increase variables","Convert ≤ into =","Remove constraints","Reduce variables"],a:1},
+{q:"Surplus variables are used for:",o:["≤ constraints","≥ constraints","= constraints","None"],a:1},
+{q:"Artificial variables are introduced in:",o:["Graphical method","Simplex","Two-phase method","None"],a:2},
+{q:"Big M method uses:",o:["Small penalty","Large penalty","Zero penalty","Random"],a:1},
+{q:"Degeneracy occurs when:",o:["Multiple ratios equal","No solution","Infinite solution","Unique solution"],a:0},
+{q:"Cycling problem arises due to:",o:["Optimal solution","Degeneracy","Feasibility","Constraints"],a:1},
+{q:"Tableau form is used in:",o:["Graphical method","Simplex method","Algebra","Geometry"],a:1},
+{q:"Basic variables are:",o:["Zero variables","Non-zero variables","Negative variables","Constant variables"],a:1},
+{q:"Non-basic variables are:",o:["Zero","Non-zero","Negative","Positive"],a:0},
+{q:"Objective function improves in:",o:["Each iteration","First iteration","Last iteration","Never"],a:0},
+{q:"Simplex stops when:",o:["Optimal condition reached","Infinite iterations","No solution","Random"],a:0},
+{q:"Simplex method guarantees:",o:["Feasible solution","Optimal solution","Random solution","No solution"],a:1},
+{q:"Every LPP has:",o:["One solution","Dual problem","Infinite variables","No constraints"],a:1},
+{q:"Dual of dual is:",o:["Different","Same (Primal)","Zero","Infinite"],a:1},
+{q:"If primal is maximization, dual is:",o:["Maximization","Minimization","Same","None"],a:1},
+{q:"Dual variables correspond to:",o:["Variables","Constraints","Constants","Functions"],a:1},
+{q:"Weak duality states:",o:["Primal = Dual","Primal ≤ Dual","Primal ≥ Dual","None"],a:1},
+{q:"Strong duality states:",o:["Inequality","Equality","Zero","Infinite"],a:1},
+{q:"Number of primal constraints equals:",o:["Dual variables","Dual constraints","Primal variables","None"],a:0},
+{q:"Number of primal variables equals:",o:["Dual variables","Dual constraints","Same","None"],a:1},
+{q:"Dual of ≤ constraint becomes:",o:["≤","≥","=","None"],a:1},
+{q:"Dual of ≥ constraint becomes:",o:["≤","≥","=","None"],a:0},
+{q:"Dual solution helps in:",o:["Graphing","Sensitivity analysis","Coding","Drawing"],a:1},
+{q:"Shadow price refers to:",o:["Variable","Dual variable","Constraint","Constant"],a:1},
+{q:"Complementary slackness is used for:",o:["Feasibility","Optimality","Constraints","Variables"],a:1},
+{q:"Dual reduces:",o:["Variables","Computation","Constraints","All"],a:1},
+{q:"Dual feasible solution means:",o:["Invalid","Valid","Infinite","Zero"],a:1},
+{q:"If primal is infeasible, dual is:",o:["Feasible","Unbounded","Optimal","Zero"],a:1},
+{q:"Duality helps in:",o:["Optimization","Coding","Drawing","Graph"],a:0},
+{q:"Dual variables are also called:",o:["Decision variables","Shadow prices","Constants","Slack"],a:1},
+{q:"Economic interpretation deals with:",o:["Profit","Resource value","Loss","Cost"],a:1},
+{q:"Duality simplifies:",o:["Problems","Variables","Constraints","Graph"],a:0},
+{q:"Two-phase method is used when:",o:["No constraints","Artificial variables needed","Only ≤ constraints","Only = constraints"],a:1},
+{q:"Phase 1 minimizes:",o:["Profit","Cost","Artificial variables","Constraints"],a:2},
+{q:"Phase 2 solves:",o:["Artificial problem","Original problem","Dual problem","Graphical"],a:1},
+{q:"Artificial variables are removed in:",o:["Phase 1","Phase 2","End","Never"],a:0},
+{q:"Revised simplex method uses:",o:["Graph","Matrix","Table","Curve"],a:1},
+{q:"Advantage of revised simplex:",o:["Less calculation","More steps","Complex","Slow"],a:0},
+{q:"Two-phase method avoids:",o:["Constraints","Big M difficulties","Variables","Graph"],a:1},
+{q:"Feasible solution is obtained in:",o:["Phase 1","Phase 2","End","Start"],a:0},
+{q:"Optimal solution is obtained in:",o:["Phase 1","Phase 2","Both","None"],a:1},
+{q:"Revised simplex improves:",o:["Speed","Complexity","Errors","Graph"],a:0},
+{q:"Artificial variable has coefficient:",o:["0","1","Very large (M)","-1"],a:2},
+{q:"Big M method uses penalty in:",o:["Constraints","Objective function","Variables","Graph"],a:1},
+{q:"Two-phase method is better than Big M because:",o:["Simpler","Avoids large numbers","Faster","All of the above"],a:3},
+{q:"Revised simplex is suitable for:",o:["Small problems","Large problems","Graphical","Simple"],a:1},
+{q:"Simplex method is based on:",o:["Algebra","Geometry","Both","None"],a:2},
+{q:"Optimal solution exists if:",o:["Feasible region exists","No constraints","Infinite variables","None"],a:0},
+{q:"In LPP, all relationships must be:",o:["Linear","Nonlinear","Random","Complex"],a:0},
+{q:"Decision variables must be:",o:["Negative","Positive or zero","Random","Infinite"],a:1},
+{q:"Objective function is always:",o:["Linear","Nonlinear","Quadratic","Random"],a:0},
+{q:"LPP is widely used in:",o:["Optimization problems","Cooking","Drawing","Gaming"],a:0}
+]},
+{name:"Unit II – Transport & Duality",qs:[
+{q:"In a transportation problem, why is a dummy row or column introduced?",o:["To increase complexity","To balance total supply and demand","To reduce cost","To remove constraints"],a:1},
+{q:"Degeneracy in transportation results in fewer allocations than required. What does this indicate?",o:["Violation of constraints","Insufficient basic variables","Increase in cost","Loss of optimality"],a:1},
+{q:"Why is VAM preferred over NW Corner Rule for initial solution?",o:["It guarantees optimal solution","It gives better initial feasible solution","It removes constraints","It reduces matrix size"],a:1},
+{q:"In MODI method, why are u and v values calculated?",o:["To compute total cost","To test optimality of current solution","To balance matrix","To assign values"],a:1},
+{q:"Why must loops be formed in transportation problems during optimization?",o:["To increase allocations","To maintain feasibility while adjusting allocations","To reduce constraints","To remove dummy variables"],a:1},
+{q:"In assignment problems, what does one-to-one allocation ensure?",o:["One job assigned to multiple persons","Each job assigned to exactly one person","Jobs are ignored","Constraints are removed"],a:1},
+{q:"Hungarian method transforms the assignment matrix. What is its main objective?",o:["Remove constraints","Create zeros for optimal assignment","Increase values","Random allocation"],a:1},
+{q:"In Hungarian method, what does covering all zeros with minimum lines signify?",o:["Non-optimal solution","Optimal solution condition","Degeneracy","Infeasibility"],a:1},
+{q:"What does duality in linear programming represent?",o:["Two unrelated problems","Two interrelated optimization problems","Only minimization","Only maximization"],a:1},
+{q:"What does the shadow price of a resource indicate?",o:["Market value","Contribution to objective function","Cost","Availability"],a:1},
+{q:"What is the key condition for a transportation problem to be balanced?",o:["Supply greater than demand","Demand greater than supply","Total supply equals total demand","No constraints"],a:2},
+{q:"What is the purpose of Least Cost Method in transportation?",o:["Find optimal solution","Obtain initial feasible solution","Remove degeneracy","Reduce constraints"],a:1},
+{q:"Why is degeneracy handled using epsilon (ε)?",o:["To increase cost","To maintain required number of allocations","To remove constraints","To balance demand"],a:1},
+{q:"Why is assignment problem a special case of transportation problem?",o:["No constraints","Unit supply and demand","Uses different methods","No solution"],a:1},
+{q:"What is the main objective in assignment problem?",o:["Maximize constraints","Optimize cost or profit","Increase variables","Ignore tasks"],a:1},
+{q:"In duality, what happens to a maximization primal problem?",o:["Remains maximization","Converts to minimization","Becomes infeasible","No change"],a:1},
+{q:"What does sensitivity analysis study?",o:["Initial solution","Effect of parameter changes","Constraints removal","Cost only"],a:1},
+{q:"Why is integer programming different from linear programming?",o:["No constraints","Variables must be integers","Uses graphical method","No objective"],a:1},
+{q:"What is the purpose of branch and bound method?",o:["Random solution","Solve integer programming problems","Solve transportation","Remove constraints"],a:1},
+{q:"What type of problem is knapsack problem?",o:["Allocation problem","Optimization problem","Sorting problem","Searching problem"],a:1},
+{q:"In a transportation problem, what does a feasible solution ensure?",o:["Only cost minimization","Satisfaction of all supply and demand constraints","Maximum allocation","Removal of constraints"],a:1},
+{q:"What is the main limitation of NW Corner Rule?",o:["It gives optimal solution","It ignores cost consideration","It increases complexity","It removes constraints"],a:1},
+{q:"Why is Least Cost Method better than NW Corner Rule?",o:["It ignores costs","It considers cost while allocation","It reduces variables","It removes degeneracy"],a:1},
+{q:"In transportation problems, what does an unbalanced problem indicate?",o:["Equal supply and demand","Supply and demand are not equal","No constraints","No solution"],a:1},
+{q:"What role does a dummy variable play in an unbalanced transportation problem?",o:["Increases cost","Balances supply and demand","Removes constraints","Increases variables"],a:1},
+{q:"In transportation problems, feasibility requires that:",o:["Only supply constraints are satisfied","Only demand constraints are satisfied","Both supply and demand constraints are satisfied","No constraints are required"],a:2},
+{q:"The purpose of adding ε (epsilon) in degeneracy is to:",o:["Increase cost","Maintain required number of allocations","Remove variables","Balance matrix"],a:1},
+{q:"Why is assignment problem a special case of transportation problem? (II)",o:["It has no constraints","Supply and demand are equal to one","It uses different methods","It has no solution"],a:1},
+{q:"In Hungarian method, why are row and column reductions performed?",o:["To increase values","To create at least one zero in each row and column","To remove constraints","To simplify matrix only"],a:1},
+{q:"What does an optimal assignment solution ensure?",o:["Maximum number of allocations","Minimum cost or maximum profit","Equal distribution","Random allocation"],a:1},
+{q:"In duality, what determines the number of variables in the dual problem?",o:["Number of variables in primal","Number of constraints in primal","Sum of both","None"],a:1},
+{q:"What is the significance of complementary slackness condition?",o:["It removes constraints","It relates primal and dual optimal solutions","It increases variables","It reduces cost"],a:1},
+{q:"How does sensitivity analysis help in decision-making?",o:["By eliminating uncertainty completely","By analyzing impact of parameter changes","By removing constraints","By fixing variables"],a:1},
+{q:"What is the main restriction in integer programming problems?",o:["Variables must be continuous","Variables must take integer values","Constraints are removed","Objective is ignored"],a:1},
+{q:"What is the fundamental idea behind branch and bound method?",o:["Random search","Divide problem and eliminate non-optimal solutions","Direct computation","Graphical representation"],a:1},
+{q:"In transportation problems, what is meant by cost matrix?",o:["Matrix of variables","Matrix showing transportation costs","Matrix of constraints","Matrix of demand"],a:1},
+{q:"What is the purpose of forming loops in MODI method?",o:["To increase allocations","To adjust allocations and reduce cost","To remove variables","To balance matrix"],a:1},
+{q:"In assignment problems, what does a zero element represent after reduction?",o:["Maximum cost","Possible assignment","Constraint violation","Infeasibility"],a:1},
+{q:"What is the main advantage of Hungarian method?",o:["It is random","It guarantees optimal solution efficiently","It ignores constraints","It increases complexity"],a:1},
+{q:"In duality, what happens if the primal problem is infeasible?",o:["Dual is always feasible","Dual is infeasible or unbounded","Dual becomes optimal","No relation"],a:1},
+{q:"What does shadow price represent in optimization problems?",o:["Market cost","Value of an additional unit of resource","Demand","Supply"],a:1},
+{q:"In transportation problems, what happens when an allocation is made?",o:["Only supply decreases","Only demand decreases","Both supply and demand decrease","Nothing changes"],a:2},
+{q:"What is the objective of integer programming problems?",o:["Random allocation","Optimal solution with integer constraints","Remove variables","Increase cost"],a:1},
+{q:"Why are binary variables used in integer programming?",o:["To represent continuous values","To represent yes/no decisions","To increase variables","To remove constraints"],a:1},
+{q:"What is the goal of knapsack problem?",o:["Minimize weight","Maximize profit under capacity constraint","Remove constraints","Increase items"],a:1},
+{q:"In transportation problems, what does optimal solution ensure?",o:["Maximum supply","Minimum transportation cost","Maximum demand","Random allocation"],a:1},
+{q:"What is the main purpose of sensitivity analysis in LPP?",o:["To find initial solution","To study effect of changes in coefficients","To remove variables","To balance matrix"],a:1},
+{q:"In assignment problems, what ensures that each task is assigned properly?",o:["Constraints","One-to-one mapping","Random allocation","Cost increase"],a:1},
+{q:"What is the main challenge in integer programming problems?",o:["Easy computation","High computational complexity","No constraints","No solution"],a:1},
+{q:"Why are transportation and assignment problems important in real life?",o:["They increase complexity","They optimize resource allocation","They remove constraints","They ignore costs"],a:1},
+{q:"Why is transportation problem important in real-life applications?",o:["It increases randomness","It minimizes distribution cost efficiently","It removes demand","It increases supply"],a:1},
+{q:"If total supply exceeds total demand, what type of problem is it?",o:["Balanced","Unbalanced","Degenerate","Optimal"],a:1},
+{q:"In MODI method, what does a positive opportunity cost indicate?",o:["Optimal solution","Possibility of improvement","Infeasible solution","Degeneracy"],a:1},
+{q:"How can a maximization assignment problem be converted into a minimization problem?",o:["By multiplying values","By subtracting each element from the highest value","By adding constants","By removing variables"],a:1},
+{q:"What insight does the dual problem provide in linear programming?",o:["Same solution","Better understanding of resource utilization","No useful information","Random values"],a:1},
+{q:"In transportation problems, what does an unallocated cell represent?",o:["Maximum cost","Potential for improvement","Constraint violation","No relevance"],a:1},
+{q:"What is the main goal of MODI method?",o:["Find initial solution","Improve solution to reach optimality","Remove constraints","Increase allocations"],a:1},
+{q:"In assignment problems, why is a square matrix required?",o:["For simplicity only","To ensure one-to-one allocation","To increase cost","To remove constraints"],a:1},
+{q:"What is the significance of zero elements in Hungarian method?",o:["Indicate high cost","Represent possible assignments","Show infeasibility","Remove constraints"],a:1},
+{q:"What happens when all opportunity costs are non-negative in transportation?",o:["Solution is infeasible","Solution is optimal","Solution is degenerate","No solution"],a:1},
+{q:"In VAM, what does penalty represent?",o:["Total cost","Difference between two lowest costs","Maximum cost","Constraint"],a:1},
+{q:"Why is VAM considered more efficient than other initial solution methods?",o:["It ignores costs","It considers cost differences for better allocation","It increases complexity","It removes constraints"],a:1},
+{q:"In assignment problems, what does covering zeros help to determine?",o:["Feasibility","Optimality condition","Degeneracy","Cost"],a:1},
+{q:"In duality, what is the relationship between primal constraints and dual variables?",o:["No relation","Each constraint corresponds to a dual variable","Opposite relation","Random relation"],a:1},
+{q:"What is the purpose of slack variables in LPP?",o:["Increase cost","Convert inequalities into equalities","Remove constraints","Increase variables only"],a:1},
+{q:"What is the purpose of surplus variables in LPP?",o:["Add to constraints","Subtract from constraints","Remove variables","Increase cost"],a:1},
+{q:"Why are artificial variables used in LPP?",o:["To increase complexity","To obtain initial feasible solution","To remove constraints","To reduce cost"],a:1},
+{q:"In integer programming, what type of values do decision variables take?",o:["Continuous values","Integer values only","Negative values only","Random values"],a:1},
+{q:"What is the main drawback of integer programming problems?",o:["Easy solution","High computational complexity","No constraints","No solution"],a:1},
+{q:"In branch and bound method, what is a bound?",o:["Random value","Limit on objective function","Constraint","Variable"],a:1},
+{q:"In transportation problems, what does a loop help to achieve?",o:["Increase cost","Reallocate resources efficiently","Remove constraints","Increase variables"],a:1},
+{q:"What is the primary objective of assignment problem?",o:["Increase assignments","Optimize cost or profit","Remove constraints","Random allocation"],a:1},
+{q:"What is the role of dummy assignment in assignment problem?",o:["Increase cost","Balance the problem","Remove constraints","Increase variables"],a:1},
+{q:"In duality, what happens when dual is optimal?",o:["Primal is infeasible","Primal is also optimal","No relation","Random"],a:1},
+{q:"What does sensitivity analysis primarily focus on?",o:["Initial solution","Changes in parameters","Constraints only","Cost only"],a:1},
+{q:"In integer programming, infeasible branches are:",o:["Explored","Eliminated","Ignored","Solved"],a:1},
+{q:"Knapsack problem is commonly used in:",o:["Resource allocation","Sorting","Searching","Coding"],a:0},
+{q:"Sensitivity analysis is also known as:",o:["Pre-analysis","Post-optimality analysis","Graphical method","None"],a:1},
+{q:"Hungarian method guarantees optimal solution because:",o:["It uses approximation","It systematically reduces matrix","It ignores constraints","It uses random values"],a:1},
+{q:"Transportation problem assumes cost is:",o:["Non-linear","Linear","Random","Infinite"],a:1},
+{q:"In transportation problems, what does zero opportunity cost indicate?",o:["Infeasible solution","Optimal solution","Improvement needed","Degeneracy"],a:1},
+{q:"What is the purpose of row reduction in Hungarian method?",o:["Increase efficiency","Ensure at least one zero in each row","Remove constraints","Balance matrix"],a:1},
+{q:"What does column reduction ensure in Hungarian method?",o:["Equal values","At least one zero in each column","Remove constraints","Balance matrix"],a:1},
+{q:"If primal is unbounded, the dual problem is:",o:["Optimal","Infeasible","Bounded","Degenerate"],a:1},
+{q:"If primal has no feasible solution, dual is:",o:["Always feasible","Infeasible or unbounded","Always optimal","Balanced"],a:1},
+{q:"Why is integer programming more complex than LPP?",o:["Fewer variables","Discrete solution space","No constraints","Simple calculations"],a:1},
+{q:"When is a node pruned in branch and bound method?",o:["When optimal","When it cannot improve current best solution","When feasible","When constraints satisfied"],a:1},
+{q:"Binary programming is used when variables are:",o:["Continuous","0 or 1","Negative","Large"],a:1},
+{q:"In knapsack problem, selection is based on:",o:["Weight only","Profit only","Profit with weight constraint","Random"],a:2},
+{q:"Sensitivity analysis determines:",o:["Initial solution","Effect of changes on optimal solution","Constraints only","Random values"],a:1},
+{q:"Dual variables are also called:",o:["Slack variables","Shadow prices","Artificial variables","Surplus variables"],a:1},
+{q:"Complementary slackness ensures:",o:["Feasibility","Optimality between primal and dual","Degeneracy","Infeasibility"],a:1},
+{q:"In transportation problems, loops include:",o:["Only allocated cells","Allocated and unallocated cells","Only unallocated","Random"],a:1},
+{q:"Assignment problem ensures:",o:["Maximum cost","Optimal allocation","Random allocation","Increased variables"],a:1},
+{q:"Integer programming complexity leads to:",o:["Easy solutions","Use of heuristics","No solution","Ignoring constraints"],a:1},
+{q:"In transportation problem, allocation affects:",o:["Only supply","Only demand","Both supply and demand","None"],a:2},
+{q:"Hungarian method is preferred because:",o:["Random","Efficient and optimal","Ignores constraints","Complex"],a:1},
+{q:"Duality helps in:",o:["Ignoring constraints","Understanding resource value","Increasing cost","Reducing variables"],a:1},
+{q:"Branch and bound method is systematic because:",o:["Random selection","Efficient exploration of solution space","Ignores infeasible solutions","Uses graphical method"],a:1},
+{q:"Transportation and assignment problems are widely used in:",o:["Logistics and supply chain","Gaming","Academics only","None"],a:0}
+]},
+{name:"Unit III – Sequencing, CPM, PERT",qs:[
+{q:"What is the main objective of sequencing problems in operations research?",o:["To allocate resources randomly","To determine the optimal order of processing jobs","To maximize constraints","To eliminate machines"],a:1},
+{q:"Sequencing problems are primarily concerned with minimizing what factor?",o:["Number of jobs","Total elapsed time","Cost only","Constraints"],a:1},
+{q:"What does a 'job' represent in sequencing problems?",o:["Machine","Task or operation to be processed","Constraint","Variable"],a:1},
+{q:"What is meant by idle time in sequencing problems?",o:["Time when machine is working","Time when machine is not utilized","Processing time","Waiting time of job only"],a:1},
+{q:"Johnson's rule is applicable when sequencing involves how many machines?",o:["One","Two","Three","More than three"],a:1},
+{q:"What is the main goal of Johnson's rule?",o:["Maximize idle time","Minimize total elapsed time","Increase processing time","Remove jobs"],a:1},
+{q:"What is the key assumption in sequencing problems?",o:["Processing times are unknown","Processing times are known and constant","Machines are unavailable","Jobs are random"],a:1},
+{q:"What does CPM stand for in project management?",o:["Cost Path Method","Critical Path Method","Control Project Method","Calculation Path Method"],a:1},
+{q:"What is the critical path in a project network?",o:["Shortest path","Longest path determining project duration","Random path","Minimum cost path"],a:1},
+{q:"Why is the critical path important in project management?",o:["It reduces cost","It determines minimum project completion time","It increases flexibility","It removes constraints"],a:1},
+{q:"What is float in network analysis?",o:["Fixed time","Allowable delay without affecting project completion","Processing time","Waiting time only"],a:1},
+{q:"Activities on the critical path have what amount of float?",o:["Maximum","Minimum","Zero","Infinite"],a:2},
+{q:"What does PERT stand for?",o:["Project Evaluation Review Technique","Program Evaluation and Review Technique","Process Evaluation Review Tool","None"],a:1},
+{q:"PERT is mainly used when project times are:",o:["Deterministic","Probabilistic","Constant","Fixed"],a:1},
+{q:"In PERT, which type of time estimate is used?",o:["Single estimate","Three time estimates","Two estimates","No estimate"],a:1},
+{q:"What are the three time estimates in PERT?",o:["Start, End, Middle","Optimistic, Most likely, Pessimistic","Minimum, Maximum, Average","Fixed, Variable, Random"],a:1},
+{q:"What is the purpose of expected time in PERT?",o:["To increase uncertainty","To estimate average activity duration","To remove variability","To fix project duration"],a:1},
+{q:"What does a network diagram represent in project management?",o:["Cost structure","Sequence of activities and events","Variables only","Constraints only"],a:1},
+{q:"What is a dummy activity used for in network diagrams?",o:["To consume time","To show logical dependency","To increase cost","To reduce nodes"],a:1},
+{q:"What does TSP stand for?",o:["Total Supply Problem","Travelling Salesman Problem","Transport System Problem","None"],a:1},
+{q:"What is the primary objective of the Travelling Salesman Problem (TSP)?",o:["Maximize travel distance","Minimize total travel cost or distance","Increase number of cities","Ignore constraints"],a:1},
+{q:"Why is TSP considered a complex problem in operations research?",o:["Few possible solutions","Large number of possible routes","No constraints","Simple calculations"],a:1},
+{q:"In network analysis, what does an event represent?",o:["Activity duration","Start or completion point of an activity","Cost of project","Constraint"],a:1},
+{q:"What is the earliest start time (EST) of an activity?",o:["Latest possible time","Earliest possible time an activity can begin","Average time","Random time"],a:1},
+{q:"What is the latest finish time (LFT) of an activity?",o:["Minimum completion time","Maximum allowable time without delaying project","Average time","Random time"],a:1},
+{q:"What is slack time in project scheduling?",o:["Fixed time","Difference between latest and earliest times","Processing time","Idle time only"],a:1},
+{q:"Why is slack important in project management?",o:["It increases cost","It provides scheduling flexibility","It removes constraints","It increases time"],a:1},
+{q:"What is the main difference between CPM and PERT?",o:["CPM uses probabilistic time","PERT uses deterministic time","CPM uses deterministic time; PERT uses probabilistic time","No difference"],a:2},
+{q:"In CPM, activity durations are assumed to be:",o:["Random","Fixed and known","Variable","Unknown"],a:1},
+{q:"In PERT, variability in activity time is measured using:",o:["Mean","Variance","Mode","Median"],a:1},
+{q:"What does the critical path determine in a project?",o:["Cost of project","Minimum completion time","Number of activities","Constraints"],a:1},
+{q:"What happens if a critical activity is delayed?",o:["No effect","Entire project gets delayed","Only cost increases","Only that activity is affected"],a:1},
+{q:"Non-critical activities are those which:",o:["Have zero slack","Have some slack","Are not required","Are optional"],a:1},
+{q:"What is the main purpose of sequencing in production systems?",o:["Increase idle time","Optimize machine utilization","Remove jobs","Increase cost"],a:1},
+{q:"In sequencing problems, processing time refers to:",o:["Waiting time","Time required to complete a job on a machine","Idle time","Delay time"],a:1},
+{q:"What is makespan in sequencing problems?",o:["Total idle time","Total elapsed time to complete all jobs","Cost of jobs","Number of machines"],a:1},
+{q:"In sequencing, what is the goal of minimizing makespan?",o:["Increase delay","Complete all jobs in minimum total time","Increase idle time","Remove machines"],a:1},
+{q:"What is a feasible sequence?",o:["Random order","Order satisfying all constraints","Only optimal order","No order"],a:1},
+{q:"What is the role of dummy activities in CPM/PERT networks?",o:["Increase time","Maintain logical relationships","Reduce cost","Increase nodes"],a:1},
+{q:"What does forward pass calculation determine?",o:["Latest times","Earliest start and finish times","Slack","Cost"],a:1},
+{q:"What does backward pass calculation determine?",o:["Earliest times","Latest start and finish times","Cost","Constraints"],a:1},
+{q:"What is total float of an activity?",o:["Difference between earliest start and latest finish","Difference between latest and earliest start time","Processing time","Idle time"],a:1},
+{q:"What is free float?",o:["Delay allowed without affecting succeeding activity","Total delay allowed","Processing time","Idle time"],a:0},
+{q:"In PERT, expected time is calculated using:",o:["Simple average","Weighted average","Maximum value","Minimum value"],a:1},
+{q:"Why is PERT useful for new projects?",o:["Fixed time","Uncertainty in activity duration","No constraints","Simple calculations"],a:1},
+{q:"What type of graph is used in CPM/PERT?",o:["Directed graph","Undirected graph","Tree","Matrix"],a:0},
+{q:"What is the objective of network analysis?",o:["Increase cost","Plan, schedule, and control project","Remove constraints","Increase time"],a:1},
+{q:"In TSP, what constraint must be satisfied?",o:["Visit each city more than once","Visit each city exactly once","Skip cities","Random visit"],a:1},
+{q:"What is a Hamiltonian circuit in TSP?",o:["Path covering some cities","Path visiting each city exactly once and returning to start","Random path","Shortest path only"],a:1},
+{q:"What is the main challenge in solving TSP?",o:["Few routes","Large number of possible tours","No constraints","Simple calculation"],a:1},
+{q:"Why do critical activities have zero float?",o:["They are flexible","Any delay will delay the entire project","They are optional","They reduce cost"],a:1},
+{q:"What is the significance of identifying the critical path?",o:["To increase project duration","To determine the shortest route","To identify activities that cannot be delayed","To remove constraints"],a:2},
+{q:"What happens if non-critical activities are delayed within their slack time?",o:["Project is delayed","No effect on project completion","Cost increases","Activities are removed"],a:1},
+{q:"What is the main advantage of CPM in project management?",o:["Handles uncertainty","Helps in time-cost optimization","Ignores constraints","Random scheduling"],a:1},
+{q:"What is the main advantage of PERT over CPM?",o:["Deterministic approach","Handles uncertainty in activity times","Simpler calculations","No calculations required"],a:1},
+{q:"What does the expected time of an activity in PERT represent?",o:["Maximum time","Minimum time","Average weighted time estimate","Fixed time"],a:2},
+{q:"In PERT, variance is used to measure:",o:["Cost","Time uncertainty","Constraints","Resource allocation"],a:1},
+{q:"What does a larger variance in PERT indicate?",o:["Less uncertainty","More uncertainty in activity duration","Fixed duration","No impact"],a:1},
+{q:"What is the purpose of sequencing in production scheduling?",o:["Increase waiting time","Optimize order of job processing","Remove jobs","Increase cost"],a:1},
+{q:"What does machine idle time indicate in sequencing problems?",o:["Machine efficiency","Unutilized machine time","Processing time","Job completion"],a:1},
+{q:"In sequencing, why is minimizing idle time important?",o:["Increases delay","Improves machine utilization","Reduces jobs","Removes constraints"],a:1},
+{q:"What is the assumption in Johnson's rule regarding job processing order?",o:["Random order","Same order on all machines","Different order on each machine","No order"],a:1},
+{q:"What is the goal of a feasible sequence?",o:["Random arrangement","Satisfy all constraints","Maximize delay","Remove machines"],a:1},
+{q:"What is meant by total elapsed time in sequencing?",o:["Idle time","Time from start of first job to completion of last job","Processing time only","Waiting time"],a:1},
+{q:"What is the effect of improper sequencing?",o:["Reduced idle time","Increased delays and inefficiency","Faster processing","No effect"],a:1},
+{q:"In network diagrams, arrows represent:",o:["Events","Activities","Costs","Constraints"],a:1},
+{q:"Nodes in a network diagram represent:",o:["Activities","Events or milestones","Costs","Constraints"],a:1},
+{q:"What is the role of dependency in project networks?",o:["Increase cost","Define sequence of activities","Remove constraints","Increase variables"],a:1},
+{q:"What does a parallel activity mean in CPM/PERT?",o:["Activities in sequence","Activities performed simultaneously","Dummy activity","Critical activity"],a:1},
+{q:"What is a serial activity?",o:["Activities done simultaneously","Activities performed one after another","Random activity","Dummy activity"],a:1},
+{q:"What is the significance of earliest finish time (EFT)?",o:["Latest completion","Earliest time an activity can finish","Idle time","Random time"],a:1},
+{q:"What is latest start time (LST)?",o:["Earliest time","Latest time an activity can start without delay","Processing time","Idle time"],a:1},
+{q:"What is the difference between EST and LST?",o:["Processing time","Slack or float","Cost","Constraint"],a:1},
+{q:"What is the objective of minimizing slack in project scheduling?",o:["Increase delay","Improve efficiency","Increase cost","Remove constraints"],a:1},
+{q:"What is a critical event in CPM/PERT?",o:["Event with maximum float","Event on critical path","Random event","Dummy event"],a:1},
+{q:"What is the main goal of TSP?",o:["Visit cities randomly","Find shortest possible route covering all cities","Maximize distance","Ignore constraints"],a:1},
+{q:"Why is TSP difficult to solve for large number of cities?",o:["Few possibilities","Exponential growth of possible routes","No constraints","Simple calculations"],a:1},
+{q:"What is a feasible solution in TSP?",o:["Random path","Path visiting each city exactly once","Shortest path only","Longest path"],a:1},
+{q:"What is the role of optimization in TSP?",o:["Increase routes","Minimize travel cost/distance","Remove cities","Increase constraints"],a:1},
+{q:"What is a tour in TSP?",o:["Random path","Complete cycle visiting all cities once","Partial path","Shortest path only"],a:1},
+{q:"What is the effect of delay in critical path activities?",o:["No effect","Delay in entire project","Only cost increases","Only activity affected"],a:1},
+{q:"What is the purpose of network scheduling?",o:["Increase cost","Plan and control project activities","Remove constraints","Increase delay"],a:1},
+{q:"What is the benefit of slack time?",o:["Increases delay","Provides flexibility in scheduling","Removes constraints","Increases cost"],a:1},
+{q:"What type of time estimate is used in CPM?",o:["Probabilistic","Deterministic","Random","Variable"],a:1},
+{q:"What type of time estimate is used in PERT?",o:["Fixed","Probabilistic","Deterministic","Constant"],a:1},
+{q:"What is the purpose of backward pass in network analysis?",o:["Find earliest times","Find latest times","Find cost","Remove constraints"],a:1},
+{q:"What is the purpose of forward pass?",o:["Find latest times","Find earliest times","Find slack","Remove constraints"],a:1},
+{q:"What does a zero slack indicate?",o:["Flexible activity","Critical activity","Non-critical","Dummy activity"],a:1},
+{q:"What is the main objective of sequencing problems?",o:["Increase idle time","Optimize processing order","Remove machines","Increase delay"],a:1},
+{q:"What is a major limitation of CPM?",o:["Cannot handle uncertainty","Too complex","No solution","No constraints"],a:0},
+{q:"What is the advantage of PERT?",o:["Simplicity","Handles uncertainty","No calculations","Random results"],a:1},
+{q:"What is the function of dummy activity?",o:["Consume time","Show dependency only","Increase cost","Increase duration"],a:1},
+{q:"What is the main purpose of project scheduling?",o:["Increase delay","Complete project efficiently","Remove tasks","Increase cost"],a:1},
+{q:"What is meant by project duration?",o:["Cost","Total time required to complete project","Idle time","Processing time"],a:1},
+{q:"What is the role of sequencing in manufacturing?",o:["Increase waiting","Improve production efficiency","Remove jobs","Increase cost"],a:1},
+{q:"What is the purpose of optimization in sequencing?",o:["Increase time","Minimize processing time","Remove machines","Increase cost"],a:1},
+{q:"What does an optimal schedule ensure?",o:["Maximum delay","Efficient completion of tasks","Random processing","Increased idle time"],a:1},
+{q:"What is the main aim of network analysis?",o:["Increase complexity","Efficient planning and control","Remove constraints","Increase delay"],a:1},
+{q:"What is a key feature of project management techniques like CPM/PERT?",o:["Random planning","Structured scheduling","No constraints","No objective"],a:1},
+{q:"Why are CPM and PERT widely used in industries?",o:["Increase cost","Improve planning, scheduling, and control","Remove tasks","Increase delay"],a:1}
+]},
+{name:"Unit IV – Transport & Assignment",qs:[
+{q:"Transportation problem is a special case of:",o:["Assignment problem","Linear Programming Problem","Game theory","Inventory model"],a:1},
+{q:"The main objective of transportation problem is to:",o:["Maximize time","Minimize cost","Increase supply","Reduce demand"],a:1},
+{q:"Transportation problem deals with:",o:["Only supply","Only demand","Supply and demand","Profit only"],a:2},
+{q:"A transportation problem is said to be balanced if:",o:["Supply > Demand","Demand > Supply","Supply = Demand","None"],a:2},
+{q:"If supply is not equal to demand, the problem is called:",o:["Balanced","Unbalanced","Optimal","Degenerate"],a:1},
+{q:"To balance an unbalanced transportation problem, we add:",o:["Dummy row/column","Extra cost","Variables","Constraints"],a:0},
+{q:"The cost matrix represents:",o:["Supply","Demand","Transportation cost","Profit"],a:2},
+{q:"Initial feasible solution is obtained by:",o:["Simplex method","Graphical method","Allocation methods","Dual method"],a:2},
+{q:"Which of the following is NOT a method for initial solution?",o:["North-West Corner","Least Cost Method","Vogel's Approximation","Simplex Method"],a:3},
+{q:"North-West Corner method starts allocation from:",o:["Bottom-right","Top-left","Center","Random"],a:1},
+{q:"Least Cost Method selects cell with:",o:["Highest cost","Lowest cost","Zero cost","Average cost"],a:1},
+{q:"Vogel's Approximation Method is based on:",o:["Average cost","Penalty","Profit","Demand"],a:1},
+{q:"Penalty in VAM is difference between:",o:["Highest costs","Lowest costs","Two smallest costs","Two largest costs"],a:2},
+{q:"The number of basic variables in transportation problem is:",o:["m + n","m × n","m + n – 1","m – n"],a:2},
+{q:"Degeneracy occurs when number of allocations is:",o:["More than required","Less than m+n–1","Equal","Zero"],a:1},
+{q:"To remove degeneracy, we add:",o:["Dummy allocation (ε)","Cost","Variable","Constraint"],a:0},
+{q:"Optimality test is done by:",o:["MODI method","Graph","Simplex","Assignment"],a:0},
+{q:"MODI stands for:",o:["Modified Distribution","Maximum Distribution","Minimum Distribution","None"],a:0},
+{q:"Closed loop is used in:",o:["Initial solution","Optimality test","Graphical method","Assignment"],a:1},
+{q:"Transportation problem is solved in:",o:["One step","Two steps","Three steps","Infinite"],a:1},
+{q:"Assignment problem is a special case of:",o:["Transportation problem","Game theory","LPP","None"],a:0},
+{q:"Assignment problem deals with:",o:["Allocation of jobs","Profit only","Supply only","Demand only"],a:0},
+{q:"In assignment problem, number of jobs =",o:["Workers","Tasks","Both equal (n)","None"],a:2},
+{q:"Hungarian method is used for:",o:["Transportation","Assignment","Game","Inventory"],a:1},
+{q:"Objective of assignment problem is:",o:["Maximize cost","Minimize cost","Increase jobs","None"],a:1},
+{q:"If matrix is not square, we add:",o:["Dummy row/column","Variable","Constraint","Cost"],a:0},
+{q:"Row reduction means:",o:["Subtract smallest value from each row","Add value","Multiply","Divide"],a:0},
+{q:"Column reduction means:",o:["Subtract smallest value from each column","Add","Multiply","Divide"],a:0},
+{q:"Optimal assignment occurs when:",o:["One zero per row & column","Multiple zeros","No zero","Random"],a:0},
+{q:"Unassigned zero is chosen by:",o:["Trial","Hungarian method","MODI","Graph"],a:1},
+{q:"Transportation problem aims at:",o:["Cost minimization","Profit maximization","Time reduction","All"],a:0},
+{q:"Dummy variable has cost:",o:["Zero","One","Infinite","Negative"],a:0},
+{q:"Allocation is made in:",o:["One cell","Multiple cells","Entire matrix","None"],a:0},
+{q:"Supply constraint ensures:",o:["Demand","Allocation","Limit of source","Profit"],a:2},
+{q:"Demand constraint ensures:",o:["Supply","Requirement","Cost","Profit"],a:1},
+{q:"Optimal solution gives:",o:["Minimum cost","Maximum cost","Zero cost","Random"],a:0},
+{q:"Assignment problem is:",o:["One-to-one","One-to-many","Many-to-many","None"],a:0},
+{q:"Hungarian method is also called:",o:["Matrix method","Allocation method","Reduction method","None"],a:2},
+{q:"Transportation model is:",o:["Network model","Mathematical model","Graph model","None"],a:1},
+{q:"Feasible solution must satisfy:",o:["Supply","Demand","Both supply and demand","None"],a:2},
+{q:"Degeneracy is avoided by:",o:["Dummy allocation","Increasing cost","Reducing supply","None"],a:0},
+{q:"VAM gives:",o:["Worst solution","Best initial solution","Random","None"],a:1},
+{q:"MODI method improves:",o:["Initial solution","Optimal solution","Constraints","Variables"],a:1},
+{q:"Closed loop has:",o:["Even number of cells","Odd number","One cell","None"],a:0},
+{q:"Assignment problem can handle maximization by:",o:["Converting to minimization","Direct solving","Ignoring","None"],a:0},
+{q:"Subtracting from largest element converts:",o:["Max to min","Min to max","Equal","None"],a:0},
+{q:"Hungarian method ensures:",o:["Optimal assignment","Feasible","Random","None"],a:0},
+{q:"Transportation table consists of:",o:["Rows & columns","Graph","Curve","Matrix"],a:0},
+{q:"Cost minimization is achieved when:",o:["Optimal solution reached","Initial solution","Random","None"],a:0},
+{q:"Initial feasible solution is obtained by:",o:["MODI Method","Hungarian Method","Allocation Methods (NW Corner, Least Cost, VAM)","Simplex Method"],a:2},
+{q:"If supply exceeds demand, we add:",o:["Dummy demand","Dummy supply","Extra cost","Constraint"],a:0},
+{q:"If demand exceeds supply, we add:",o:["Dummy demand","Dummy supply","Extra variable","None"],a:1},
+{q:"The initial basic feasible solution must satisfy:",o:["Only supply","Only demand","Both supply and demand","None"],a:2},
+{q:"Allocations in a non-degenerate transportation problem =",o:["m × n","m + n","m + n – 1","m – n"],a:2},
+{q:"Degeneracy occurs when allocations are:",o:["Equal to m+n–1","Less than m+n–1","Greater than m+n–1","Zero"],a:1},
+{q:"To resolve degeneracy, we introduce:",o:["Zero allocation (ε)","Large cost","Negative value","Constraint"],a:0},
+{q:"MODI method is used for:",o:["Initial solution","Optimality test","Graph","Assignment"],a:1},
+{q:"In MODI method, u and v represent:",o:["Variables","Potentials","Costs","Constraints"],a:1},
+{q:"Opportunity cost is calculated for:",o:["Allocated cells","Unallocated cells","All cells","Dummy cells"],a:1},
+{q:"Optimal solution is reached when opportunity cost is:",o:["Positive","Negative","Zero or positive","Infinite"],a:2},
+{q:"A loop in transportation problem must have:",o:["Odd number of cells","Even number of cells","One cell","Infinite cells"],a:1},
+{q:"In loop formation, movement is allowed:",o:["Diagonally","Horizontally and vertically","Randomly","Circular only"],a:1},
+{q:"The '+' and '–' signs in loop indicate:",o:["Cost","Allocation adjustment","Demand","Supply"],a:1},
+{q:"The minimum allocation in loop is subtracted from:",o:["Positive cells","Negative cells","All cells","Dummy cells"],a:1},
+{q:"Assignment problem ensures:",o:["Many-to-many assignment","One-to-one assignment","One-to-many","None"],a:1},
+{q:"The cost matrix in assignment problem is always:",o:["Rectangular","Square","Circular","Random"],a:1},
+{q:"If matrix is not square, we make it square by:",o:["Adding dummy rows/columns","Removing rows","Multiplying","Dividing"],a:0},
+{q:"In Hungarian method, first step is:",o:["Column reduction","Row reduction","Assignment","Loop"],a:1},
+{q:"Row reduction is done by subtracting:",o:["Largest value","Smallest value","Average value","Zero"],a:1},
+{q:"Column reduction is done after:",o:["Assignment","Row reduction","Optimality","Loop"],a:1},
+{q:"The assignment is optimal when:",o:["One zero per row & column","Multiple zeros","No zeros","Random"],a:0},
+{q:"Covering zeros is done using:",o:["Maximum lines","Minimum lines","Random lines","No lines"],a:1},
+{q:"If number of lines equals order of matrix, solution is:",o:["Infeasible","Optimal","Degenerate","Unbounded"],a:1},
+{q:"If not optimal, smallest uncovered value is:",o:["Added everywhere","Subtracted from uncovered elements","Multiplied","Ignored"],a:1},
+{q:"Assignment problem is derived from:",o:["Transportation problem","Game theory","Inventory","Graph theory"],a:0},
+{q:"In assignment, each job is assigned to:",o:["One machine","Two machines","All machines","None"],a:0},
+{q:"Maximization assignment is converted to minimization by:",o:["Subtracting from largest value","Adding values","Dividing","Ignoring"],a:0},
+{q:"Transportation problem can be solved by:",o:["Graphical method","Special algorithms","Differentiation","Integration"],a:1},
+{q:"NW corner method ignores:",o:["Cost","Supply","Demand","Constraints"],a:0},
+{q:"Least cost method considers:",o:["Highest cost","Lowest cost","Average cost","No cost"],a:1},
+{q:"VAM gives better result than:",o:["NW corner only","Least cost only","Both NW corner and Least cost","None"],a:2},
+{q:"Transportation problem is also called:",o:["Distribution problem","Assignment problem","Game problem","Inventory problem"],a:0},
+{q:"The objective is to minimize:",o:["Cost","Supply","Demand","Variables"],a:0},
+{q:"In MODI method, if all Δij ≥ 0, solution is:",o:["Optimal","Infeasible","Unbounded","Degenerate"],a:0},
+{q:"If any Δij < 0, solution is:",o:["Optimal","Not optimal","Infeasible","Degenerate"],a:1},
+{q:"Assignment problem uses:",o:["Hungarian method","MODI","Simplex","Graph"],a:0},
+{q:"Transportation table contains:",o:["Costs only","Supply only","Demand only","All of the above"],a:3},
+{q:"A feasible solution must satisfy:",o:["Supply","Demand","Both supply and demand","None"],a:2},
+{q:"Optimal solution ensures:",o:["Minimum cost","Maximum cost","Zero cost","Random"],a:0},
+{q:"Dummy variable has cost:",o:["Zero","One","Infinite","Negative"],a:0},
+{q:"Transportation model belongs to:",o:["OR techniques","Algebra","Geometry","Calculus"],a:0},
+{q:"Assignment problem is solved in:",o:["One step","Multiple steps","Infinite steps","No steps"],a:1},
+{q:"Degeneracy may lead to:",o:["Cycling","Optimality","Feasibility","None"],a:0},
+{q:"Closed loop always starts and ends at:",o:["Same cell","Different cell","Random","Center"],a:0},
+{q:"Loop is formed through:",o:["Allocated cells only","Unallocated cells only","Both allocated and unallocated cells","Dummy cells"],a:2},
+{q:"Transportation problem is:",o:["Deterministic","Probabilistic","Random","Dynamic"],a:0},
+{q:"Assignment matrix is also called:",o:["Cost matrix","Profit matrix","Both cost and profit matrix","None"],a:2},
+{q:"Objective function in assignment is:",o:["Linear","Nonlinear","Quadratic","Random"],a:0},
+{q:"Hungarian method guarantees:",o:["Feasible solution","Optimal solution","Random solution","No solution"],a:1},
+{q:"In an assignment problem, the objective is to:",o:["Maximize total cost","Minimize total cost or maximize profit","Increase number of jobs","Balance supply and demand"],a:1}
+]},
+{name:"Unit V – Game Theory & Replacement",qs:[
+{q:"Game theory is concerned with:",o:["Cooperation","Competition","Production","Distribution"],a:1},
+{q:"A two-person zero-sum game means:",o:["Both players win","Both lose","Gain of one = Loss of other","No result"],a:2},
+{q:"The payoff matrix shows:",o:["Cost only","Profit only","Gain or loss of players","Constraints"],a:2},
+{q:"A pure strategy means:",o:["Random choice","Fixed choice","Mixed choice","No choice"],a:1},
+{q:"Mixed strategy involves:",o:["One decision","Multiple decisions with probability","No decision","Random constraints"],a:1},
+{q:"The saddle point is:",o:["Minimum value","Maximum value","Equilibrium point","Random value"],a:2},
+{q:"Value of the game represents:",o:["Cost","Expected payoff","Loss","Demand"],a:1},
+{q:"If a saddle point exists, the solution is:",o:["Mixed strategy","Pure strategy","No solution","Infinite"],a:1},
+{q:"Maximin strategy is used by:",o:["Player A","Player B","Both","None"],a:0},
+{q:"Minimax strategy is used by:",o:["Player A","Player B","Both","None"],a:1},
+{q:"If maximin = minimax, then:",o:["No solution","Saddle point exists","Infinite solution","Mixed strategy"],a:1},
+{q:"Dominance principle is used to:",o:["Increase matrix","Reduce matrix size","Increase cost","Increase time"],a:1},
+{q:"A dominated strategy is:",o:["Best","Worst","Equal","Random"],a:1},
+{q:"Graphical method is used for:",o:["2×n or m×2 games","3×3 games","Any game","None"],a:0},
+{q:"Strategy means:",o:["Rule of game","Plan of action","Cost","Demand"],a:1},
+{q:"The rows of payoff matrix represent:",o:["Player A","Player B","Both","None"],a:0},
+{q:"Columns represent:",o:["Player A","Player B","Both","None"],a:1},
+{q:"In absence of saddle point:",o:["Pure strategy","Mixed strategy","No solution","Infinite"],a:1},
+{q:"Optimal strategy gives:",o:["Best outcome","Worst outcome","Average","None"],a:0},
+{q:"Value of game lies between:",o:["Max & Min","Maximin & Minimax","Profit & loss","None"],a:1},
+{q:"Sequencing deals with:",o:["Assignment","Order of jobs","Cost","Demand"],a:1},
+{q:"Objective of sequencing is:",o:["Maximize idle time","Minimize total time","Increase cost","None"],a:1},
+{q:"Johnson's rule is used for:",o:["2 machines","3 machines","4 machines","Any"],a:0},
+{q:"Processing time refers to:",o:["Waiting time","Execution time","Idle time","Travel time"],a:1},
+{q:"Idle time means:",o:["Working time","No work time","Processing time","Execution"],a:1},
+{q:"Jobs are arranged based on:",o:["Cost","Processing time","Demand","Supply"],a:1},
+{q:"Smallest time is selected in:",o:["Johnson rule","Simplex","MODI","None"],a:0},
+{q:"If smallest time is on first machine:",o:["Assign first","Assign last","Ignore","Middle"],a:0},
+{q:"If smallest time is on second machine:",o:["First","Last","Middle","Ignore"],a:1},
+{q:"Sequencing reduces:",o:["Idle time","Cost","Time","All of the above"],a:3},
+{q:"Replacement theory deals with:",o:["Machines","Items","Replacement decisions","All of the above"],a:3},
+{q:"Replacement is needed due to:",o:["Wear and tear","Obsolescence","Failure","All of the above"],a:3},
+{q:"Maintenance cost generally:",o:["Decreases","Increases","Constant","Zero"],a:1},
+{q:"Replacement minimizes:",o:["Cost","Profit","Demand","Supply"],a:0},
+{q:"Sudden failure is:",o:["Gradual","Instant","Random","None"],a:1},
+{q:"Gradual failure occurs:",o:["Instantly","Over time","Randomly","None"],a:1},
+{q:"Group replacement is for:",o:["Single item","Multiple items","Demand","Supply"],a:1},
+{q:"Individual replacement is for:",o:["Group","Single item","Both","None"],a:1},
+{q:"Replacement period is selected when:",o:["Cost minimum","Cost maximum","Profit max","None"],a:0},
+{q:"Deterioration causes:",o:["Cost decrease","Cost increase","No change","Profit"],a:1},
+{q:"Game theory is part of:",o:["Operations Research","Physics","Chemistry","Biology"],a:0},
+{q:"Strategy set includes:",o:["All possible actions","One action","No action","Random"],a:0},
+{q:"Optimal solution gives:",o:["Best result","Worst result","Average","None"],a:0},
+{q:"Replacement cost includes:",o:["Purchase cost","Maintenance cost","Both purchase and maintenance","None"],a:2},
+{q:"Sequencing improves:",o:["Efficiency","Time","Cost","All of the above"],a:3},
+{q:"In game theory, dominance helps to:",o:["Increase complexity","Reduce strategies","Increase payoff","None"],a:1},
+{q:"A fair game has value:",o:["Positive","Negative","Zero","Infinite"],a:2},
+{q:"A strictly determined game has:",o:["Mixed strategy","Saddle point","No solution","Infinite solution"],a:1},
+{q:"Payoff matrix is also called:",o:["Cost matrix","Gain matrix","Decision matrix","All of the above"],a:3},
+{q:"In sequencing, number of jobs is denoted by:",o:["n","m","x","y"],a:0},
+{q:"In sequencing, number of machines is denoted by:",o:["n","m","x","y"],a:1},
+{q:"Johnson's rule applies when:",o:["n jobs, 2 machines","2 jobs, n machines","n jobs, 3 machines","Any case"],a:0},
+{q:"Sequencing aims to minimize:",o:["Idle time","Total elapsed time","Delay","All of the above"],a:3},
+{q:"Processing order affects:",o:["Efficiency","Cost","Time","All of the above"],a:3},
+{q:"In replacement model, deterioration means:",o:["Improvement","Decline in performance","Stability","Profit"],a:1},
+{q:"Replacement theory helps in:",o:["Cost reduction","Profit increase","Decision making","All of the above"],a:3},
+{q:"Failure rate refers to:",o:["Success","Breakdown frequency","Profit","Demand"],a:1},
+{q:"Preventive replacement is done:",o:["After failure","Before failure","Randomly","Never"],a:1},
+{q:"Corrective replacement is done:",o:["Before failure","After failure","Randomly","None"],a:1},
+{q:"Replacement decision depends on:",o:["Cost","Time","Failure rate","All of the above"],a:3},
+{q:"Game theory assumes players are:",o:["Irrational","Rational","Emotional","Random"],a:1},
+{q:"Strategy chosen randomly is called:",o:["Pure strategy","Mixed strategy","Optimal strategy","Dominant strategy"],a:1},
+{q:"Dominance rule eliminates:",o:["Best strategies","Inferior strategies","Equal strategies","None"],a:1},
+{q:"A rectangular game has:",o:["Equal rows and columns","Unequal rows and columns","Any shape","None"],a:1},
+{q:"The objective in game theory is to:",o:["Maximize loss","Minimize gain","Optimize payoff","Ignore outcome"],a:2},
+{q:"In sequencing, total elapsed time includes:",o:["Processing time","Idle time","Both processing and idle time","None"],a:2},
+{q:"Idle time should be:",o:["Maximum","Minimum","Constant","Zero always"],a:1},
+{q:"Johnson's rule selects:",o:["Largest time","Smallest time","Average time","Random time"],a:1},
+{q:"Replacement models are useful in:",o:["Industry","Transport","Machines","All of the above"],a:3},
+{q:"Economic life of equipment is when:",o:["Cost is maximum","Cost is minimum","Profit is zero","None"],a:1},
+{q:"Group replacement is economical when:",o:["Failure rate high","Failure rate low","No failure","Random"],a:0},
+{q:"Individual replacement is preferred when:",o:["Items fail independently","Items fail together","No failure","Random"],a:0},
+{q:"Probability is used in:",o:["Replacement models","Sequencing","Assignment","None"],a:0},
+{q:"Replacement decision is based on:",o:["Cost comparison","Demand","Supply","None"],a:0},
+{q:"Game without saddle point uses:",o:["Pure strategy","Mixed strategy","No strategy","Random"],a:1},
+{q:"Payoff is associated with:",o:["Outcome","Constraint","Variable","None"],a:0},
+{q:"A strategy that is always better is called:",o:["Dominant strategy","Inferior strategy","Mixed strategy","None"],a:0},
+{q:"Johnson's rule cannot be applied directly for:",o:["2 machines","More than 2 machines","Single machine","None"],a:1},
+{q:"Replacement cost curve is usually:",o:["Increasing","Decreasing","U-shaped","Constant"],a:2},
+{q:"Optimum replacement time occurs at:",o:["Minimum average cost","Maximum cost","Zero cost","Infinite cost"],a:0},
+{q:"Game theory is useful in:",o:["Business decisions","Military","Economics","All of the above"],a:3},
+{q:"Strategy space means:",o:["Set of strategies","One strategy","No strategy","Random"],a:0},
+{q:"Expected payoff is used in:",o:["Mixed strategy","Pure strategy","No strategy","None"],a:0},
+{q:"Replacement theory is also called:",o:["Renewal theory","Cost theory","Profit theory","None"],a:0},
+{q:"Sequencing problems assume:",o:["Known processing times","Unknown times","Random times","Infinite times"],a:0},
+{q:"Idle time occurs when:",o:["Machine waits","Job waits","Both machine and job wait","None"],a:2},
+{q:"Replacement decisions improve:",o:["Efficiency","Cost","Reliability","All of the above"],a:3},
+{q:"Game theory deals with:",o:["Conflict situations","Cooperation","Randomness","None"],a:0},
+{q:"Saddle point ensures:",o:["Stable solution","Unstable solution","No solution","Infinite solution"],a:0},
+{q:"Replacement helps avoid:",o:["Breakdown","Loss","Downtime","All of the above"],a:3},
+{q:"Sequencing is applied in:",o:["Production","Scheduling","Manufacturing","All of the above"],a:3},
+{q:"Johnson's rule is a:",o:["Heuristic method","Exact method","Approx method","None"],a:1},
+{q:"Preventive maintenance reduces:",o:["Failure","Cost","Risk","All of the above"],a:3},
+{q:"Replacement model uses:",o:["Cost analysis","Time analysis","Probability","All of the above"],a:3},
+{q:"Optimal strategy ensures:",o:["Best payoff","Worst payoff","Random payoff","None"],a:0},
+{q:"Sequencing reduces:",o:["Delay","Idle time","Total time","All of the above"],a:3},
+{q:"Replacement is necessary due to:",o:["Aging","Failure","Obsolescence","All of the above"],a:3},
+{q:"Game theory assumes:",o:["Rational players","Irrational players","Emotional players","None"],a:0},
+{q:"Strategy selection aims to:",o:["Maximize gain","Minimize loss","Optimize outcome","All of the above"],a:3},
+{q:"Replacement policy is designed to:",o:["Increase cost","Minimize long-term cost","Ignore failure","Increase downtime"],a:1}
+]}
+];
+
+const LETTERS=["A","B","C","D"];
+let questions=[],shuffleOn=true,cur=0,answers={},unitSel,unitStats={};
+
+function buildSet(){
+  const sel=document.getElementById("unitSel").value;
+  if(sel==="all"){
+    questions=[];
+    UNITS.forEach((u,ui)=>u.qs.forEach((q,qi)=>questions.push({...q,unitIdx:ui,unitName:u.name})));
+  } else {
+    const ui=parseInt(sel);
+    questions=UNITS[ui].qs.map((q,qi)=>({...q,unitIdx:ui,unitName:UNITS[ui].name}));
+  }
+  if(shuffleOn) questions=questions.map((q,i)=>({...q,_orig:i})).sort(()=>Math.random()-0.5);
+  cur=0; answers={};
+  updateStats();
+}
+
+function updateStats(){
+  const total=questions.length;
+  let corr=0,wrong=0;
+  Object.values(answers).forEach(a=>{if(a.correct)corr++;else wrong++;});
+  const done=corr+wrong;
+  const pct=total>0?Math.round((corr/total)*100):0;
+  document.getElementById("scoreVal").textContent=pct+"%";
+  document.getElementById("corrVal").textContent=corr;
+  document.getElementById("wrongVal").textContent=wrong;
+  document.getElementById("leftVal").textContent=total-done;
+  const prog=total>0?Math.round((done/total)*100):0;
+  document.getElementById("progFill").style.width=prog+"%";
+  document.getElementById("progText").textContent=`Question ${cur+1} of ${total}`;
+}
+
+function renderQuestion(){
+  const q=questions[cur];
+  document.getElementById("unitBadge").textContent=q.unitName;
+  document.getElementById("qText").textContent=`Q${cur+1}. ${q.q}`;
+  const fb=document.getElementById("feedback");
+  fb.className="feedback"; fb.textContent="";
+  const div=document.getElementById("optsDiv");
+  div.innerHTML="";
+  const answered=answers[cur];
+  q.o.forEach((opt,i)=>{
+    const btn=document.createElement("button");
+    btn.className="opt-btn";
+    const letter=document.createElement("span");
+    letter.className="opt-letter";
+    letter.textContent=LETTERS[i];
+    const txt=document.createElement("span");
+    txt.textContent=opt;
+    btn.appendChild(letter); btn.appendChild(txt);
+    if(answered){
+      btn.disabled=true;
+      if(i===q.a) btn.classList.add(answered.chosen===i?"correct":"reveal-correct");
+      else if(i===answered.chosen) btn.classList.add("wrong");
+    } else {
+      btn.onclick=()=>choose(i);
+    }
+    div.appendChild(btn);
+  });
+  if(answered){
+    if(answered.correct){fb.className="feedback correct";fb.textContent="Correct!";}
+    else{fb.className="feedback wrong";fb.textContent=`Wrong. Correct answer: ${LETTERS[q.a]}) ${q.o[q.a]}`;}
+  }
+  updateStats();
+}
+
+function choose(i){
+  const q=questions[cur];
+  const correct=i===q.a;
+  answers[cur]={chosen:i,correct};
+  renderQuestion();
+}
+
+document.getElementById("startBtn").onclick=()=>{
+  buildSet();
+  document.getElementById("quizArea").style.display="block";
+  document.getElementById("resultArea").style.display="none";
+  renderQuestion();
+};
+
+document.getElementById("shuffleBtn").onclick=function(){
+  shuffleOn=!shuffleOn;
+  this.textContent="Shuffle "+(shuffleOn?"ON":"OFF");
+};
+
+document.getElementById("prevBtn").onclick=()=>{if(cur>0){cur--;renderQuestion();}};
+document.getElementById("nextBtn").onclick=()=>{if(cur<questions.length-1){cur++;renderQuestion();}};
+document.getElementById("finishBtn").onclick=()=>showResult();
+
+function showResult(){
+  const total=questions.length;
+  let corr=0; const byUnit={};
+  questions.forEach((q,i)=>{
+    const un=q.unitName;
+    if(!byUnit[un])byUnit[un]={c:0,t:0};
+    byUnit[un].t++;
+    if(answers[i]&&answers[i].correct){corr++;byUnit[un].c++;}
+  });
+  const pct=Math.round((corr/total)*100);
+  document.getElementById("bigScore").textContent=pct+"%";
+  document.getElementById("subScore").textContent=`${corr} correct out of ${total} questions`;
+  const bd=document.getElementById("unitBreak");
+  bd.innerHTML="<p style='font-size:13px;font-weight:500;margin-bottom:8px;color:var(--color-text-secondary)'>Performance by unit</p>";
+  Object.entries(byUnit).forEach(([name,{c,t}])=>{
+    const p=Math.round((c/t)*100);
+    const row=document.createElement("div");
+    row.className="unit-row";
+    const color=p>=70?"#3B6D11":p>=40?"#BA7517":"#A32D2D";
+    row.innerHTML=`<span style="font-size:13px">${name}</span><span class="unit-pct" style="color:${color}">${c}/${t} (${p}%)</span>`;
+    bd.appendChild(row);
+  });
+  document.getElementById("quizArea").style.display="none";
+  document.getElementById("resultArea").style.display="block";
+}
+
+document.getElementById("retryBtn").onclick=()=>{
+  buildSet();
+  document.getElementById("quizArea").style.display="block";
+  document.getElementById("resultArea").style.display="none";
+  renderQuestion();
+};
+document.getElementById("reviewBtn").onclick=()=>{
+  cur=0;
+  document.getElementById("quizArea").style.display="block";
+  document.getElementById("resultArea").style.display="none";
+  renderQuestion();
+};
+</script>
